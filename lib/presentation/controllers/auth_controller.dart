@@ -1,0 +1,67 @@
+import 'package:get/get.dart';
+
+import '../../data/repositories/auth_repository_impl.dart';
+import '../../domain/entities/user.dart';
+import '../../domain/usecases/login_user.dart';
+import '../../domain/usecases/logout_user.dart';
+import '../../domain/usecases/register_user.dart';
+
+class AuthController extends GetxController {
+  AuthController({
+    RegisterUser? registerUser,
+    LoginUser? loginUser,
+    LogoutUser? logoutUser,
+  })  : _registerUser = registerUser ?? RegisterUser(AuthRepositoryImpl()),
+        _loginUser = loginUser ?? LoginUser(AuthRepositoryImpl()),
+        _logoutUser = logoutUser ?? LogoutUser(AuthRepositoryImpl());
+
+  final RegisterUser _registerUser;
+  final LoginUser _loginUser;
+  final LogoutUser _logoutUser;
+
+  final Rxn<User> currentUser = Rxn<User>();
+  final RxBool isLoading = false.obs;
+  final RxnString errorMessage = RxnString();
+
+  Future<bool> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    isLoading.value = true;
+    errorMessage.value = null;
+    try {
+      final user = await _registerUser(name: name, email: email, password: password);
+      currentUser.value = user;
+      return true;
+    } catch (e) {
+      errorMessage.value = e.toString();
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<bool> login({
+    required String email,
+    required String password,
+  }) async {
+    isLoading.value = true;
+    errorMessage.value = null;
+    try {
+      final user = await _loginUser(email: email, password: password);
+      currentUser.value = user;
+      return true;
+    } catch (e) {
+      errorMessage.value = e.toString();
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> logout() async {
+    await _logoutUser();
+    currentUser.value = null;
+  }
+}
