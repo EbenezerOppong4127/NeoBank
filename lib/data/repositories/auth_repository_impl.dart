@@ -99,6 +99,31 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> logout() => _secureStorageService.clearSession();
 
   @override
+  Future<void> changePassword({
+    required int userId,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final db = await _databaseHelper.database;
+    final rows = await db.query('users', where: 'id = ?', whereArgs: [userId], limit: 1);
+    if (rows.isEmpty) {
+      throw const AuthException('Account not found');
+    }
+
+    final user = UserModel.fromMap(rows.first);
+    if (!PasswordHasher.verify(currentPassword, user.passwordHash)) {
+      throw const AuthException('Current password is incorrect');
+    }
+
+    await db.update(
+      'users',
+      {'password_hash': PasswordHasher.hash(newPassword)},
+      where: 'id = ?',
+      whereArgs: [userId],
+    );
+  }
+
+  @override
   Future<User?> currentUser() async {
     final userId = await _secureStorageService.readUserId();
     if (userId == null) return null;
@@ -137,12 +162,4 @@ class AuthRepositoryImpl implements AuthRepository {
     final random = Random.secure();
     return List.generate(32, (_) => random.nextInt(16).toRadixString(16)).join();
   }
-}
-
-class AuthException implements Exception {
-  final String message;
-  const AuthException(this.message);
-
-  @override
-  String toString() => message;
 }
