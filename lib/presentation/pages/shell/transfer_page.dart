@@ -11,22 +11,26 @@ class TransferPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.cream,
       appBar: AppBar(title: const Text('Transfer')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.swap_horiz_outlined, size: 40, color: AppColors.gold),
-              const SizedBox(height: 16),
-              Text('P2P Transfers', style: AppTextStyles.title),
-              const SizedBox(height: 8),
-              Text(
-                'Coming in Sprint 3.',
-                style: AppTextStyles.bodyMuted,
-                textAlign: TextAlign.center,
-              ),
-            ],
+      body: Scrollbar(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.swap_horiz_outlined, size: 40, color: AppColors.gold),
+                const SizedBox(height: 16),
+                Text('P2P Transfers', style: AppTextStyles.title),
+                const SizedBox(height: 8),
+                Text(
+                  'Coming in Sprint 3.',
+                  style: AppTextStyles.bodyMuted,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
           ),
         ),
       ),

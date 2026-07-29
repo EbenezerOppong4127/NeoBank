@@ -18,32 +18,36 @@ class ProfilePage extends StatelessWidget {
       backgroundColor: AppColors.cream,
       appBar: AppBar(title: const Text('Profile')),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Obx(() {
-                final user = authController.currentUser.value;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(user?.name ?? 'Guest', style: AppTextStyles.headline),
-                    const SizedBox(height: 4),
-                    Text(user?.email ?? '', style: AppTextStyles.bodyMuted),
-                  ],
-                );
-              }),
-              const SizedBox(height: 40),
-              PremiumButton(
-                label: 'Sign Out',
-                filled: false,
-                onPressed: () async {
-                  await authController.logout();
-                  Get.offAll(() => const LoginPage());
-                },
-              ),
-            ],
+        child: Scrollbar(
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Obx(() {
+                  final user = authController.currentUser.value;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(user?.name ?? 'Guest', style: AppTextStyles.headline),
+                      const SizedBox(height: 4),
+                      Text(user?.email ?? '', style: AppTextStyles.bodyMuted),
+                    ],
+                  );
+                }),
+                const SizedBox(height: 40),
+                PremiumButton(
+                  label: 'Sign Out',
+                  filled: false,
+                  onPressed: () async {
+                    await authController.logout();
+                    Get.offAll(() => const LoginPage());
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),

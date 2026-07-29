@@ -11,22 +11,26 @@ class LedgerPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.cream,
       appBar: AppBar(title: const Text('Transaction Ledger')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.receipt_long_outlined, size: 40, color: AppColors.gold),
-              const SizedBox(height: 16),
-              Text('No transactions yet', style: AppTextStyles.title),
-              const SizedBox(height: 8),
-              Text(
-                'Your transaction history will appear here.',
-                style: AppTextStyles.bodyMuted,
-                textAlign: TextAlign.center,
-              ),
-            ],
+      body: Scrollbar(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.receipt_long_outlined, size: 40, color: AppColors.gold),
+                const SizedBox(height: 16),
+                Text('No transactions yet', style: AppTextStyles.title),
+                const SizedBox(height: 8),
+                Text(
+                  'Your transaction history will appear here.',
+                  style: AppTextStyles.bodyMuted,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
           ),
         ),
       ),
