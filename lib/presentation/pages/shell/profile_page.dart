@@ -51,6 +51,7 @@ class ProfilePage extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }
