@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../data/datasources/local/settings_service.dart';
 import '../../controllers/auth_controller.dart';
+import '../../widgets/pwa_install_button.dart';
 import '../auth/login_page.dart';
 import 'more/change_password_page.dart';
 import 'more/contact_support_page.dart';
@@ -126,6 +127,17 @@ class _MorePageState extends State<MorePage> {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 28),
+            Text('APP', style: AppTextStyles.label),
+            const SizedBox(height: 10),
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.ivory,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.hairline),
+              ),
+              child: const PwaInstallButton(),
             ),
             const SizedBox(height: 28),
             Text('ACCOUNT', style: AppTextStyles.label),

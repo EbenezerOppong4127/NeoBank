@@ -1,40 +1,35 @@
 import '../../domain/entities/transaction.dart';
 import '../../domain/repositories/transaction_repository.dart';
-import '../datasources/local/database_helper.dart';
-import '../models/transaction_model.dart';
+import '../datasources/remote/api_client.dart';
 
 class TransactionRepositoryImpl implements TransactionRepository {
-  TransactionRepositoryImpl({DatabaseHelper? databaseHelper})
-      : _databaseHelper = databaseHelper ?? DatabaseHelper.instance;
+  TransactionRepositoryImpl({ApiClient? apiClient}) : _apiClient = apiClient ?? ApiClient();
 
-  final DatabaseHelper _databaseHelper;
+  final ApiClient _apiClient;
+
+  Transaction _transactionFromJson(Map<String, dynamic> json) => Transaction(
+        id: json['id'] as int,
+        userId: json['userId'] as int,
+        accountId: json['accountId'] as int,
+        type: TransactionType.values.byName(json['type'] as String),
+        amount: (json['amount'] as num).toDouble(),
+        note: json['note'] as String?,
+        counterpartyName: json['counterpartyName'] as String?,
+        counterpartyAccount: json['counterpartyAccount'] as String?,
+        createdAt: DateTime.parse(json['createdAt'] as String),
+      );
 
   @override
   Future<List<Transaction>> transactionsForUser(int userId) async {
-    final db = await _databaseHelper.database;
-    final rows = await db.query(
-      'transactions',
-      where: 'user_id = ?',
-      whereArgs: [userId],
-      orderBy: 'created_at DESC, id DESC',
-    );
-
-    return rows.map(TransactionModel.fromMap).toList();
+    final data = await _apiClient.get('transactions');
+    final transactions = data['transactions'] as List<dynamic>;
+    return transactions.map((e) => _transactionFromJson(e as Map<String, dynamic>)).toList();
   }
 
   @override
-  Future<int> record(Transaction transaction) async {
-    final db = await _databaseHelper.database;
-    final model = TransactionModel(
-      userId: transaction.userId,
-      accountId: transaction.accountId,
-      type: transaction.type,
-      amount: transaction.amount,
-      note: transaction.note,
-      counterpartyName: transaction.counterpartyName,
-      counterpartyAccount: transaction.counterpartyAccount,
-      createdAt: transaction.createdAt,
+  Future<int> record(Transaction transaction) {
+    throw UnsupportedError(
+      'Ledger entries are recorded server-side by AccountRepositoryImpl operations.',
     );
-    return db.insert('transactions', model.toMap());
   }
 }

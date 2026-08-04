@@ -1,25 +1,24 @@
-import 'dart:math';
-
-import 'package:sqflite/sqflite.dart';
-
-import '../../core/utils/password_hasher.dart';
-import '../../domain/entities/account.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
-import '../datasources/local/database_helper.dart';
 import '../datasources/local/secure_storage_service.dart';
-import '../models/account_model.dart';
-import '../models/user_model.dart';
+import '../datasources/remote/api_client.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({
-    DatabaseHelper? databaseHelper,
+    ApiClient? apiClient,
     SecureStorageService? secureStorageService,
-  })  : _databaseHelper = databaseHelper ?? DatabaseHelper.instance,
+  })  : _apiClient = apiClient ?? ApiClient(),
         _secureStorageService = secureStorageService ?? SecureStorageService.instance;
 
-  final DatabaseHelper _databaseHelper;
+  final ApiClient _apiClient;
   final SecureStorageService _secureStorageService;
+
+  User _userFromJson(Map<String, dynamic> json) => User(
+        id: json['id'] as int,
+        name: json['name'] as String,
+        email: json['email'] as String,
+        passwordHash: json['passwordHash'] as String,
+      );
 
   @override
   Future<User> register({
@@ -27,42 +26,19 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String password,
   }) async {
-    final db = await _databaseHelper.database;
-    final normalizedEmail = email.trim().toLowerCase();
-
-    final existing = await db.query(
-      'users',
-      where: 'email = ?',
-      whereArgs: [normalizedEmail],
-      limit: 1,
-    );
-    if (existing.isNotEmpty) {
-      throw AuthException('An account with this email already exists');
+    try {
+      final data = await _apiClient.post('register', {
+        'name': name,
+        'email': email,
+        'password': password,
+      });
+      final user = _userFromJson(data['user'] as Map<String, dynamic>);
+      final token = data['token'] as String;
+      await _secureStorageService.saveSession(token: token, userId: user.id!);
+      return user;
+    } on ApiException catch (e) {
+      throw AuthException(e.message);
     }
-
-    final userModel = UserModel(
-      name: name.trim(),
-      email: normalizedEmail,
-      passwordHash: PasswordHasher.hash(password),
-    );
-
-    final userId = await db.insert(
-      'users',
-      userModel.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.abort,
-    );
-
-    await _seedDefaultAccounts(db, userId);
-
-    final token = _generateToken();
-    await _secureStorageService.saveSession(token: token, userId: userId);
-
-    return UserModel(
-      id: userId,
-      name: userModel.name,
-      email: userModel.email,
-      passwordHash: userModel.passwordHash,
-    );
   }
 
   @override
@@ -70,57 +46,28 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String password,
   }) async {
-    final db = await _databaseHelper.database;
-    final normalizedEmail = email.trim().toLowerCase();
-
-    final rows = await db.query(
-      'users',
-      where: 'email = ?',
-      whereArgs: [normalizedEmail],
-      limit: 1,
-    );
-
-    if (rows.isEmpty) {
-      throw AuthException('No account found for this email');
+    try {
+      final data = await _apiClient.post('login', {
+        'email': email,
+        'password': password,
+      });
+      final user = _userFromJson(data['user'] as Map<String, dynamic>);
+      final token = data['token'] as String;
+      await _secureStorageService.saveSession(token: token, userId: user.id!);
+      return user;
+    } on ApiException catch (e) {
+      throw AuthException(e.message);
     }
-
-    final user = UserModel.fromMap(rows.first);
-    if (!PasswordHasher.verify(password, user.passwordHash)) {
-      throw AuthException('Incorrect password');
-    }
-
-    final token = _generateToken();
-    await _secureStorageService.saveSession(token: token, userId: user.id!);
-
-    return user;
   }
 
   @override
-  Future<void> logout() => _secureStorageService.clearSession();
-
-  @override
-  Future<void> changePassword({
-    required int userId,
-    required String currentPassword,
-    required String newPassword,
-  }) async {
-    final db = await _databaseHelper.database;
-    final rows = await db.query('users', where: 'id = ?', whereArgs: [userId], limit: 1);
-    if (rows.isEmpty) {
-      throw const AuthException('Account not found');
+  Future<void> logout() async {
+    try {
+      await _apiClient.post('logout', {});
+    } on ApiException {
+      // Ignore network/token errors on logout; clear local session regardless.
     }
-
-    final user = UserModel.fromMap(rows.first);
-    if (!PasswordHasher.verify(currentPassword, user.passwordHash)) {
-      throw const AuthException('Current password is incorrect');
-    }
-
-    await db.update(
-      'users',
-      {'password_hash': PasswordHasher.hash(newPassword)},
-      where: 'id = ?',
-      whereArgs: [userId],
-    );
+    await _secureStorageService.clearSession();
   }
 
   @override
@@ -128,38 +75,28 @@ class AuthRepositoryImpl implements AuthRepository {
     final userId = await _secureStorageService.readUserId();
     if (userId == null) return null;
 
-    final db = await _databaseHelper.database;
-    final rows = await db.query('users', where: 'id = ?', whereArgs: [userId], limit: 1);
-    if (rows.isEmpty) return null;
-
-    return UserModel.fromMap(rows.first);
+    try {
+      final data = await _apiClient.get('currentUser');
+      final userJson = data['user'] as Map<String, dynamic>?;
+      return userJson == null ? null : _userFromJson(userJson);
+    } on ApiException {
+      return null;
+    }
   }
 
-  Future<void> _seedDefaultAccounts(Database db, int userId) async {
-    final checking = AccountModel(
-      userId: userId,
-      type: AccountType.checking,
-      accountNumber: _generateAccountNumber(),
-      balance: 0,
-    );
-    final savings = AccountModel(
-      userId: userId,
-      type: AccountType.savings,
-      accountNumber: _generateAccountNumber(),
-      balance: 0,
-    );
-
-    await db.insert('accounts', checking.toMap());
-    await db.insert('accounts', savings.toMap());
-  }
-
-  String _generateAccountNumber() {
-    final random = Random.secure();
-    return List.generate(12, (_) => random.nextInt(10)).join();
-  }
-
-  String _generateToken() {
-    final random = Random.secure();
-    return List.generate(32, (_) => random.nextInt(16).toRadixString(16)).join();
+  @override
+  Future<void> changePassword({
+    required int userId,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      await _apiClient.post('changePassword', {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      });
+    } on ApiException catch (e) {
+      throw AuthException(e.message);
+    }
   }
 }

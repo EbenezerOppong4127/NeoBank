@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../widgets/pwa_install_button.dart';
 import '../auth/login_page.dart';
 import '../auth/register_page.dart';
 
@@ -174,6 +175,14 @@ class _LandingPageState extends State<LandingPage> with TickerProviderStateMixin
                             _fadeThroughRoute(const LoginPage()),
                           ),
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    FadeTransition(
+                      opacity: _actionsFade,
+                      child: const Align(
+                        alignment: Alignment.centerLeft,
+                        child: PwaInstallButton(outlined: true),
                       ),
                     ),
                     const SizedBox(height: 64),

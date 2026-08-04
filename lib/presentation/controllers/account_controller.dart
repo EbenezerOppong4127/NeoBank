@@ -1,7 +1,6 @@
 import 'package:get/get.dart';
 
 import '../../data/repositories/account_repository_impl.dart';
-import '../../data/repositories/transaction_repository_impl.dart';
 import '../../domain/entities/account.dart';
 import '../../domain/usecases/get_accounts.dart';
 import '../../domain/usecases/top_up_account.dart';
@@ -13,10 +12,8 @@ class AccountController extends GetxController {
     TransferFunds? transferFunds,
     TopUpAccount? topUpAccount,
   })  : _getAccounts = getAccounts ?? GetAccounts(AccountRepositoryImpl()),
-        _transferFunds = transferFunds ??
-            TransferFunds(AccountRepositoryImpl(), TransactionRepositoryImpl()),
-        _topUpAccount = topUpAccount ??
-            TopUpAccount(AccountRepositoryImpl(), TransactionRepositoryImpl());
+        _transferFunds = transferFunds ?? TransferFunds(AccountRepositoryImpl()),
+        _topUpAccount = topUpAccount ?? TopUpAccount(AccountRepositoryImpl());
 
   final GetAccounts _getAccounts;
   final TransferFunds _transferFunds;

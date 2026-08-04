@@ -6,6 +6,7 @@ import '../../controllers/account_controller.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/nav_controller.dart';
 import 'dashboard_page.dart';
+import 'insights_page.dart';
 import 'ledger_page.dart';
 import 'profile_page.dart';
 import 'transfer_page.dart';
@@ -23,6 +24,7 @@ class _AppShellState extends State<AppShell> {
   static const _pages = [
     DashboardPage(),
     LedgerPage(),
+    InsightsPage(),
     TransferPage(),
     ProfilePage(),
   ];
@@ -30,6 +32,7 @@ class _AppShellState extends State<AppShell> {
   static const _tabs = [
     _TabItem(icon: Icons.dashboard_outlined, activeIcon: Icons.dashboard, label: 'Dashboard'),
     _TabItem(icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long, label: 'Ledger'),
+    _TabItem(icon: Icons.insights_outlined, activeIcon: Icons.insights, label: 'Insights'),
     _TabItem(icon: Icons.swap_horiz_outlined, activeIcon: Icons.swap_horiz, label: 'Transfer'),
     _TabItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile'),
   ];

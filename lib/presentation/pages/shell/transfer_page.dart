@@ -113,6 +113,8 @@ class _TransferPageState extends State<TransferPage> {
                     label: 'Note (optional)',
                     controller: _noteController,
                   ),
+                  const SizedBox(height: 20),
+                  _EstimateCard(mode: _mode, amountController: _amountController),
                   if (_errorMessage != null) ...[
                     const SizedBox(height: 16),
                     _ErrorBanner(message: _errorMessage!),
@@ -218,13 +220,31 @@ class _TransferPageState extends State<TransferPage> {
 
   Future<void> _showSuccess(double amount) async {
     if (!mounted) return;
+    final isExternal = _mode == _TransferMode.external;
     await showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (context) => _SuccessSheet(amount: amount),
+      builder: (context) => _SuccessSheet(amount: amount, isExternal: isExternal),
     );
     if (mounted) Navigator.of(context).maybePop();
   }
+}
+
+/// Simulated processing fee and settlement time for external transfers,
+/// mirroring what a real payments rail would quote (instant/free for
+/// transfers between the user's own accounts).
+class _TransferEstimate {
+  const _TransferEstimate({required this.fee, required this.etaLabel});
+
+  final double fee;
+  final String etaLabel;
+
+  static _TransferEstimate forExternal(double amount) {
+    final fee = (amount * 0.015).clamp(0.25, 15.0);
+    return _TransferEstimate(fee: fee, etaLabel: 'Arrives within 1 business day');
+  }
+
+  static const instant = _TransferEstimate(fee: 0, etaLabel: 'Instant');
 }
 
 class _ModeSelector extends StatelessWidget {
@@ -494,6 +514,90 @@ class _EmptyAccountsNotice extends StatelessWidget {
   }
 }
 
+class _EstimateCard extends StatefulWidget {
+  const _EstimateCard({required this.mode, required this.amountController});
+
+  final _TransferMode mode;
+  final TextEditingController amountController;
+
+  @override
+  State<_EstimateCard> createState() => _EstimateCardState();
+}
+
+class _EstimateCardState extends State<_EstimateCard> {
+  @override
+  void initState() {
+    super.initState();
+    widget.amountController.addListener(_onAmountChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.amountController.removeListener(_onAmountChanged);
+    super.dispose();
+  }
+
+  void _onAmountChanged() => setState(() {});
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = double.tryParse(widget.amountController.text.trim()) ?? 0;
+    final isExternal = widget.mode == _TransferMode.external;
+    final estimate = isExternal ? _TransferEstimate.forExternal(amount) : _TransferEstimate.instant;
+    final total = amount + estimate.fee;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.gold.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        children: [
+          _EstimateRow(label: 'Processing fee', value: estimate.fee == 0 ? 'Free' : '\$${estimate.fee.toStringAsFixed(2)}'),
+          const SizedBox(height: 8),
+          _EstimateRow(label: 'Estimated arrival', value: estimate.etaLabel),
+          if (amount > 0) ...[
+            const SizedBox(height: 8),
+            const Divider(height: 1, color: AppColors.hairline),
+            const SizedBox(height: 8),
+            _EstimateRow(
+              label: 'Total debited',
+              value: '\$${total.toStringAsFixed(2)}',
+              emphasize: true,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _EstimateRow extends StatelessWidget {
+  const _EstimateRow({required this.label, required this.value, this.emphasize = false});
+
+  final String label;
+  final String value;
+  final bool emphasize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: AppTextStyles.bodyMuted.copyWith(fontSize: 13)),
+        Text(
+          value,
+          style: emphasize
+              ? AppTextStyles.body.copyWith(fontSize: 14, fontWeight: FontWeight.w700)
+              : AppTextStyles.body.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+      ],
+    );
+  }
+}
+
 class _ErrorBanner extends StatelessWidget {
   const _ErrorBanner({required this.message});
 
@@ -525,12 +629,15 @@ class _ErrorBanner extends StatelessWidget {
 }
 
 class _SuccessSheet extends StatelessWidget {
-  const _SuccessSheet({required this.amount});
+  const _SuccessSheet({required this.amount, this.isExternal = false});
 
   final double amount;
+  final bool isExternal;
 
   @override
   Widget build(BuildContext context) {
+    final estimate = isExternal ? _TransferEstimate.forExternal(amount) : _TransferEstimate.instant;
+
     return SafeArea(
       child: Container(
         margin: const EdgeInsets.all(16),
@@ -557,6 +664,12 @@ class _SuccessSheet extends StatelessWidget {
             Text(
               '\$${amount.toStringAsFixed(2)} sent successfully.',
               style: AppTextStyles.bodyMuted,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              estimate.etaLabel,
+              style: AppTextStyles.bodyMuted.copyWith(color: AppColors.gold, fontWeight: FontWeight.w600),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
